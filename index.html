@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matdag">
+<title>Matdag</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--card:#161a23;--ink:#f2f4f8;--mute:#8d95a7;--line:#262c39;--go:#b6f23c;--on:#10140a;--berry:#ff7a9c}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto;padding:16px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+button.go{background:var(--go);color:var(--on);border-color:var(--go);font-weight:700}
+.row{display:flex;gap:10px;margin:10px 0;align-items:center}
+.row>input,.row>select,.row>button{flex:1}
+.row>#prev,.row>#next{flex:0 0 46px;border-radius:50%;padding:10px}
+.hero{background:var(--card);border-radius:28px;padding:22px 16px 16px;text-align:center}
+#ring{--p:0;width:220px;height:220px;margin:0 auto 14px;border-radius:50%;background:conic-gradient(var(--c,var(--go)) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+#ring>div{width:188px;height:188px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;justify-content:center;padding:12px}
+#kcal{font-size:42px;font-weight:800;line-height:1.1}
+.mute{color:var(--mute);font-size:14px}
+#macros{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0 12px;font-size:13px;color:var(--mute)}
+#macros b{display:block;color:var(--ink);font-size:16px}
+#macros i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+#macros u{display:block;height:100%}
+.hero button{width:100%;background:none}
+h2{font-size:17px;margin:24px 4px 8px;display:flex;justify-content:space-between}
+.item{display:flex;gap:8px;justify-content:space-between;align-items:center;background:var(--card);padding:12px 14px;border:0;border-radius:16px;margin-bottom:8px;width:100%;text-align:left}
+.del{color:var(--berry);border:0;background:none;padding:6px}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:24px;width:94%;max-width:480px}
+dialog::backdrop{background:#000b}
+label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+label input,label select{display:block;width:100%}
+#reader{border-radius:18px;overflow:hidden}
+#q{flex:3!important}#find{flex:1!important}
+</style>
+</head>
+<body>
+<main>
+<div class="row" style="justify-content:space-between"><button id="prev" aria-label="Previous day">‹</button><strong id="day"></strong><button id="next" aria-label="Next day">›</button></div>
+<section class="hero">
+<div id="ring"><div><div id="kcal"></div><span class="mute" id="left"></span></div></div>
+<div id="macros"></div>
+<div class="mute" id="burn"></div>
+<div class="row"><button id="goal">My body and goal</button></div>
+</section>
+<div class="row"><select id="meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select><button class="go" id="scan">Scan barcode</button></div>
+<div id="reader"></div>
+<div class="row"><input id="q" type="search" placeholder="Food name or EAN number" enterkeyhint="search"><button id="find">Search</button></div>
+<div class="row"><button id="manual">Add food manually</button><button id="work">Log workout</button></div>
+<p class="mute" id="msg" role="status"></p>
+<div id="results"></div>
+<div id="log"></div>
+<div id="exlist"></div>
+<p class="mute">Food data from Open Food Facts (ODbL). Check it against the package.</p>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="form">
+<label>Name<input id="fn" required></label>
+<label>Amount (g or ml)<input id="fg" type="number" inputmode="decimal" min="1" step="any" required></label>
+<p class="mute">Nutrition per 100 g or ml</p>
+<label>Calories (kcal)<input id="fk" type="number" inputmode="decimal" min="0" step="any" required></label>
+<label>Protein (g)<input id="fp" type="number" inputmode="decimal" min="0" step="any"></label>
+<label>Carbs (g)<input id="fc" type="number" inputmode="decimal" min="0" step="any"></label>
+<label>Fat (g)<input id="ff" type="number" inputmode="decimal" min="0" step="any"></label>
+<div class="row"><button class="go" value="ok">Add to log</button><button value="no" formnovalidate>Cancel</button></div>
+</form></dialog>
+
+<dialog id="me"><form method="dialog" id="meform">
+<label>Sex (used by the formula)<select id="sex"><option value="m">Male</option><option value="f">Female</option></select></label>
+<label>Age<input id="age" type="number" inputmode="numeric" min="18" max="99" required></label>
+<label>Height (cm)<input id="h" type="number" inputmode="decimal" min="130" max="230" required></label>
+<label>Weight (kg)<input id="w" type="number" inputmode="decimal" min="40" max="300" step="any" required></label>
+<label>Daily life, not counting workouts<select id="act"><option value="1.2">Mostly sitting</option><option value="1.35">Some walking</option><option value="1.5">On my feet most of the day</option><option value="1.65">Heavy physical work</option></select></label>
+<label>Goal<select id="aim"><option value="keep">Stay at my weight</option><option value="lose">Lose fat</option><option value="cut">Lose fat, keep muscle</option><option value="recomp">Build muscle and lose fat</option><option value="gain">Gain muscle</option></select></label>
+<div class="row"><button class="go" value="ok">Calculate</button><button value="no" formnovalidate>Cancel</button></div>
+</form></dialog>
+<dialog id="ex"><form method="dialog">
+<label>Activity<select id="met"><option value="3.5">Walking</option><option value="8">Running</option><option value="6.8">Cycling</option><option value="5">Strength training</option><option value="6">Swimming</option><option value="7">Football</option></select></label>
+<label>Minutes<input id="min" type="number" inputmode="numeric" min="1" max="600" required></label>
+<div class="row"><button class="go" value="ok">Add workout</button><button value="no" formnovalidate>Cancel</button></div>
+</form></dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{$('msg').textContent='Could not save. Check that private browsing is off.'}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let log=load('log',{}),goal=load('goal',0),date=new Date(),found=[],scanner;
+const key=()=>date.toLocaleDateString('sv-SE');
+let me=load('me',null),ex=load('ex',{});
+// goal: [kcal change, protein g per kg]
+const AIMS={keep:[0,1.4],lose:[-500,1.6],cut:[-350,2],recomp:[-150,2],gain:[300,1.8]};
+function plan(){
+  if(!me)return null;
+  const bmr=10*me.w+6.25*me.h-5*me.age+(me.sex==='m'?5:-161),day=bmr*me.act,[d,pk]=AIMS[me.aim];
+  const kcal=Math.round(Math.max(day+Math.max(d,-day*.2),me.sex==='m'?1500:1200)/10)*10;
+  const p=Math.round(pk*me.w),f=Math.round(.8*me.w);
+  return{day:Math.round(day),kcal,p,f,c:Math.max(0,Math.round((kcal-4*p-9*f)/4))};
+}
+
+function render(){
+  const items=log[key()]||[],sum=f=>items.reduce((a,i)=>a+i[f]*i.g/100,0),k=Math.round(sum('k'));
+  const t=plan(),work=ex[key()]||[],burned=work.reduce((a,x)=>a+x.kcal,0),target=(t?t.kcal:goal)&&(t?t.kcal:goal)+burned;
+  $('day').textContent=date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  $('kcal').innerHTML=k+'<br><span class="mute">kcal eaten</span>';
+  $('left').textContent=target?(k>target?(k-target)+' over your target of '+target:(target-k)+' left of '+target):'No target yet';
+  $('ring').style.setProperty('--p',target?Math.min(100,k/target*100):0);
+  $('ring').style.setProperty('--c',target&&k>target?'var(--berry)':'var(--go)');
+  $('macros').innerHTML=[['Protein','p','#5ac8fa'],['Carbs','c','#ffb340'],['Fat','f','#c58bff']].map(([n,f,col])=>{
+    const v=Math.round(sum(f));
+    return `<div>${n}<b>${v}${t?' / '+t[f]:''} g</b><i><u style="width:${t&&t[f]?Math.min(100,v/t[f]*100):0}%;background:${col}"></u></i></div>`;
+  }).join('');
+  $('burn').textContent=t?`Estimated burn: about ${t.day+burned} kcal (${t.day} daily life, ${burned} workouts)`:'';
+  $('exlist').innerHTML=work.length?'<h2>Workouts</h2>'+work.map((x,n)=>`<div class="item"><span>${x.name}<br><span class="mute">${x.min} min, about ${x.kcal} kcal</span></span><button class="del" data-x="${n}">Remove</button></div>`).join(''):'';
+  $('log').innerHTML=['Breakfast','Lunch','Dinner','Snacks'].map(m=>{
+    const list=items.map((i,n)=>({...i,n})).filter(i=>i.meal===m);
+    return list.length?`<h2><span>${m}</span><span>${Math.round(list.reduce((a,i)=>a+i.k*i.g/100,0))} kcal</span></h2>`+list.map(i=>`<div class="item"><span>${esc(i.name)}<br><span class="mute">${i.g} g, ${Math.round(i.k*i.g/100)} kcal</span></span><button class="del" data-n="${i.n}">Remove</button></div>`).join(''):''
+  }).join('')||'<p class="mute">Nothing logged yet. Scan or search to add food.</p>';
+}
+function open_(x={}){
+  $('form').reset();
+  $('fn').value=x.name||'';$('fg').value=x.g||100;
+  for(const f of ['k','p','c','f'])$('f'+f).value=x[f]??'';
+  $('dlg').returnValue='';$('dlg').showModal();
+}
+$('dlg').onclose=()=>{
+  if($('dlg').returnValue!=='ok')return;
+  (log[key()]??=[]).push({meal:$('meal').value,name:$('fn').value,g:+$('fg').value,k:+$('fk').value,p:+$('fp').value,c:+$('fc').value,f:+$('ff').value});
+  save('log',log);$('results').innerHTML='';render();
+};
+const parse=p=>{const n=p.nutriments||{},r=v=>v==null?null:Math.round(v*10)/10;
+  return{name:[p.product_name||'Unnamed product',p.brands].filter(Boolean).join(', '),
+  k:r(n['energy-kcal_100g']),p:r(n.proteins_100g),c:r(n.carbohydrates_100g),f:r(n.fat_100g),g:+p.serving_quantity||100}};
+
+async function lookup(q){
+  if(!q)return;
+  $('msg').textContent='Searching…';$('results').innerHTML='';
+  const base='https://world.openfoodfacts.org',code=/^\d{8,14}$/.test(q);
+  try{
+    const res=await fetch(code?`${base}/api/v2/product/${q}.json`:`${base}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20`);
+    if(!res.ok&&res.status!==404)throw 0;
+    const d=await res.json();
+    $('msg').textContent='';
+    if(code){
+      if(d.product)open_(parse(d.product));
+      else $('msg').textContent='Barcode '+q+' was not found. Use “Add food manually”.';
+      return;
+    }
+    found=(d.products||[]).map(parse);
+    $('results').innerHTML=found.map((x,n)=>`<button class="item" data-n="${n}"><span>${esc(x.name)}</span><span class="mute">${x.k??'?'} kcal</span></button>`).join('');
+    if(!found.length)$('msg').textContent='No matches. Try another word or add it manually.';
+  }catch{$('msg').textContent='The food database did not answer. Wait a minute and try again.'}
+}
+async function stop(){
+  if(!scanner)return;
+  const s=scanner;scanner=null;
+  try{await s.stop();s.clear()}catch{}
+  $('scan').textContent='Scan barcode';
+}
+$('scan').onclick=async()=>{
+  if(scanner)return stop();
+  const F=Html5QrcodeSupportedFormats;
+  scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]});
+  $('scan').textContent='Stop camera';
+  try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:140}},async code=>{if(!scanner)return;await stop();lookup(code)})}
+  catch{scanner=null;$('scan').textContent='Scan barcode';$('msg').textContent='Camera unavailable. Allow camera access, or type the EAN number below.'}
+};
+$('find').onclick=()=>lookup($('q').value.trim());
+$('q').onkeydown=e=>{if(e.key==='Enter')$('find').click()};
+$('manual').onclick=()=>open_();
+$('results').onclick=e=>{const b=e.target.closest('[data-n]');if(b)open_(found[b.dataset.n])};
+$('log').onclick=e=>{const n=e.target.dataset.n;if(n!==undefined){log[key()].splice(n,1);save('log',log);render()}};
+$('goal').onclick=()=>{
+  if(me)for(const f of ['sex','age','h','w','act','aim'])$(f).value=me[f];
+  $('me').returnValue='';$('me').showModal();
+};
+$('me').onclose=()=>{
+  if($('me').returnValue!=='ok')return;
+  me={sex:$('sex').value,age:+$('age').value,h:+$('h').value,w:+$('w').value,act:+$('act').value,aim:$('aim').value};
+  save('me',me);render();
+};
+$('work').onclick=()=>{
+  if(!me){$('msg').textContent='Fill in “My body and goal” first, so your weight is known.';return}
+  $('min').value='';$('ex').returnValue='';$('ex').showModal();
+};
+$('ex').onclose=()=>{
+  if($('ex').returnValue!=='ok')return;
+  const m=$('met'),min=+$('min').value;
+  (ex[key()]??=[]).push({name:m.selectedOptions[0].text,min,kcal:Math.round((m.value-1)*me.w*min/60)});
+  save('ex',ex);render();
+};
+$('exlist').onclick=e=>{const n=e.target.dataset.x;if(n!==undefined){ex[key()].splice(n,1);save('ex',ex);render()}};
+$('prev').onclick=()=>{date.setDate(date.getDate()-1);render()};
+$('next').onclick=()=>{date.setDate(date.getDate()+1);render()};
+render();
+</script>
+</body>
+</html>
