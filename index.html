@@ -19,7 +19,7 @@ button,input,select{font:inherit;color:var(--ink);background:var(--card);border:
 button.go{background:var(--go);color:var(--on);border-color:var(--go);font-weight:700}
 .row{display:flex;gap:10px;margin:10px 0;align-items:center}
 .row>input,.row>select,.row>button{flex:1}
-.row>#prev,.row>#next{flex:0 0 46px;border-radius:50%;padding:10px}
+.row>#prev,.row #next{flex:0 0 46px;width:46px;border-radius:50%;padding:10px}
 .hero{background:var(--card);border-radius:28px;padding:22px 16px 16px;text-align:center}
 #ring{--p:0;width:220px;height:220px;margin:0 auto 14px;border-radius:50%;background:conic-gradient(var(--c,var(--go)) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
 #ring>div{width:188px;height:188px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;justify-content:center;padding:12px}
@@ -39,21 +39,55 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
 label input,label select{display:block;width:100%}
 #reader{border-radius:18px;overflow:hidden}
 #q{flex:3!important}#find{flex:1!important}
+.del.edit{color:var(--go)}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.row>#pm,.row>#nm{flex:0 0 46px}
+.row>#day{flex:0 1 auto;font-weight:700}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+#ring{transition:--p .9s cubic-bezier(.2,.8,.2,1)}
+dialog{opacity:0;transform:translateY(16px) scale(.96);transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1),display .28s allow-discrete,overlay .28s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+dialog::backdrop{opacity:0;transition:opacity .28s,display .28s allow-discrete,overlay .28s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(16px) scale(.96)}dialog[open]::backdrop{opacity:0}}
+#langs{position:fixed;inset:calc(env(safe-area-inset-top) + 74px) max(16px,calc(50% - 244px)) auto auto;margin:0;width:180px;padding:6px 10px;border-radius:18px;transform-origin:top right;transform:scale(.6);box-shadow:0 12px 32px #000a}
+#langs[open]{transform:none}
+#langs .row{margin:4px 0}
+#langs button{text-align:left;border:0}
+#langs::backdrop{background:transparent}
+@starting-style{#langs[open]{transform:scale(.6)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes grow{from{width:0}}
+#results>*,#log>*,#exlist>*,#grid>*{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
+#macros u{animation:grow .8s cubic-bezier(.2,.8,.2,1)}
+button{transition:transform .15s,background-color .25s}
+button:active{transform:scale(.95)}
+@media(prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
+#view{position:relative;min-height:240px;border-radius:18px;overflow:hidden;background:#000}
+#reader video{display:block;width:100%!important}
+#frame{position:absolute;inset:50% 8% auto;height:130px;margin-top:-65px;border-radius:14px;box-shadow:0 0 0 999px #0008;--e:#b6f23c;background:linear-gradient(var(--e) 0 0) 0 0,linear-gradient(var(--e) 0 0) 100% 0,linear-gradient(var(--e) 0 0) 0 100%,linear-gradient(var(--e) 0 0) 100% 100%;background-size:34px 4px;background-repeat:no-repeat;transition:transform .25s,box-shadow .25s}
+#frame i{position:absolute;left:6%;right:6%;top:10%;height:2px;background:var(--e);box-shadow:0 0 12px 2px var(--e);animation:sweep 1.6s ease-in-out infinite alternate}
+@keyframes sweep{to{top:90%}}
+#frame.hit{transform:scale(.93);box-shadow:0 0 0 4px var(--e),0 0 0 999px #0008}
 </style>
 </head>
 <body>
 <main>
-<div class="row" style="justify-content:space-between"><button id="prev" aria-label="Previous day">‹</button><strong id="day"></strong><button id="next" aria-label="Next day">›</button></div>
+<div class="row" style="justify-content:space-between"><button id="prev" aria-label="Previous day">‹</button><button id="day"></button><div style="display:flex;gap:8px;align-items:center"><button id="lang" aria-label="Language" style="padding:4px 12px;font-size:24px"></button><button id="next" aria-label="Next day">›</button></div></div>
 <section class="hero">
 <div id="ring"><div><div id="kcal"></div><span class="mute" id="left"></span></div></div>
 <div id="macros"></div>
+<div class="mute" id="split"></div>
 <div class="mute" id="burn"></div>
 <div class="row"><button id="goal">My body and goal</button></div>
 </section>
-<div class="row"><select id="meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select><button class="go" id="scan">Scan barcode</button></div>
-<div id="reader"></div>
-<div class="row"><input id="q" type="search" placeholder="Food name or EAN number" enterkeyhint="search"><button id="find">Search</button></div>
-<div class="row"><button id="manual">Add food manually</button><button id="work">Log workout</button></div>
+<div class="row"><select id="meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select><button class="go" id="scan">Scan with camera</button></div>
+<div class="row"><button id="shot">Photograph barcode</button></div>
+<input id="photo" type="file" accept="image/*" capture="environment" hidden>
+<div id="still" hidden></div>
+<div class="row"><input id="q" type="search" placeholder="Search food or EAN" enterkeyhint="search"><button id="find">Search</button></div>
+<div class="row"><button id="fruit">Fruits</button><button id="mine">My foods</button></div>
+<div class="row"><button id="manual">Add custom food</button><button id="work">Log workout</button></div>
 <p class="mute" id="msg" role="status"></p>
 <div id="results"></div>
 <div id="log"></div>
@@ -62,6 +96,7 @@ label input,label select{display:block;width:100%}
 </main>
 
 <dialog id="dlg"><form method="dialog" id="form">
+<label>Meal<select id="fm"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></label>
 <label>Name<input id="fn" required></label>
 <label>Amount (g or ml)<input id="fg" type="number" inputmode="decimal" min="1" step="any" required></label>
 <p class="mute">Nutrition per 100 g or ml</p>
@@ -69,7 +104,8 @@ label input,label select{display:block;width:100%}
 <label>Protein (g)<input id="fp" type="number" inputmode="decimal" min="0" step="any"></label>
 <label>Carbs (g)<input id="fc" type="number" inputmode="decimal" min="0" step="any"></label>
 <label>Fat (g)<input id="ff" type="number" inputmode="decimal" min="0" step="any"></label>
-<div class="row"><button class="go" value="ok">Add to log</button><button value="no" formnovalidate>Cancel</button></div>
+<label><input id="keep" type="checkbox" style="display:inline;width:auto"> Save to My foods</label>
+<div class="row"><button class="go" value="ok" id="okbtn">Add to log</button><button value="no" formnovalidate>Cancel</button></div>
 </form></dialog>
 
 <dialog id="me"><form method="dialog" id="meform">
@@ -79,7 +115,12 @@ label input,label select{display:block;width:100%}
 <label>Weight (kg)<input id="w" type="number" inputmode="decimal" min="40" max="300" step="any" required></label>
 <label>Daily life, not counting workouts<select id="act"><option value="1.2">Mostly sitting</option><option value="1.35">Some walking</option><option value="1.5">On my feet most of the day</option><option value="1.65">Heavy physical work</option></select></label>
 <label>Goal<select id="aim"><option value="keep">Stay at my weight</option><option value="lose">Lose fat</option><option value="cut">Lose fat, keep muscle</option><option value="recomp">Build muscle and lose fat</option><option value="gain">Gain muscle</option></select></label>
-<div class="row"><button class="go" value="ok">Calculate</button><button value="no" formnovalidate>Cancel</button></div>
+<p class="mute">Your own targets (leave empty to calculate them automatically)</p>
+<label>Calories (kcal)<input id="ck" type="number" inputmode="numeric" min="1200" max="8000"></label>
+<label>Protein (g)<input id="cp" type="number" inputmode="numeric" min="0" max="600"></label>
+<label>Carbs (g)<input id="cc" type="number" inputmode="numeric" min="0" max="1200"></label>
+<label>Fat (g)<input id="cf" type="number" inputmode="numeric" min="0" max="400"></label>
+<div class="row"><button class="go" value="ok">Save</button><button value="no" formnovalidate>Cancel</button></div>
 </form></dialog>
 <dialog id="ex"><form method="dialog">
 <label>Activity<select id="met"><option value="3.5">Walking</option><option value="8">Running</option><option value="6.8">Cycling</option><option value="5">Strength training</option><option value="6">Swimming</option><option value="7">Football</option></select></label>
@@ -87,8 +128,28 @@ label input,label select{display:block;width:100%}
 <div class="row"><button class="go" value="ok">Add workout</button><button value="no" formnovalidate>Cancel</button></div>
 </form></dialog>
 
+<dialog id="cal">
+<div class="row"><button id="pm" aria-label="Previous month">‹</button><strong id="month" style="flex:1;text-align:center"></strong><button id="nm" aria-label="Next month">›</button></div>
+<div id="grid"></div>
+<p class="mute">Green: within 10% of target. Orange: 10–25% off. Red: more than 25% off. Grey: nothing logged.</p>
+<div class="row"><button id="close">Close</button></div>
+</dialog>
+
+<dialog id="langs">
+<div class="row"><button data-l="en">🇬🇧 English</button></div>
+<div class="row"><button data-l="sv">🇸🇪 Svenska</button></div>
+</dialog>
+
+<dialog id="cam">
+<div id="view"><div id="reader"></div><div id="frame"><i></i></div></div>
+<p class="mute" style="text-align:center">Hold the barcode inside the box</p>
+<div class="row"><button id="camx">Close</button></div>
+</dialog>
+
 <script>
 const $=id=>document.getElementById(id);
+let SV=false;try{SV=localStorage.getItem('lang')==='sv'}catch{}
+const LOC=SV?'sv-SE':'en-GB';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{$('msg').textContent='Could not save. Check that private browsing is off.'}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -102,13 +163,14 @@ function plan(){
   const bmr=10*me.w+6.25*me.h-5*me.age+(me.sex==='m'?5:-161),day=bmr*me.act,[d,pk]=AIMS[me.aim];
   const kcal=Math.round(Math.max(day+Math.max(d,-day*.2),me.sex==='m'?1500:1200)/10)*10;
   const p=Math.round(pk*me.w),f=Math.round(.8*me.w);
-  return{day:Math.round(day),kcal,p,f,c:Math.max(0,Math.round((kcal-4*p-9*f)/4))};
+  const K=me.ck||kcal,P=me.cp??p,F=me.cf??f;
+  return{day:Math.round(day),kcal:K,p:P,f:F,c:me.cc??Math.max(0,Math.round((K-4*P-9*F)/4))};
 }
 
 function render(){
   const items=log[key()]||[],sum=f=>items.reduce((a,i)=>a+i[f]*i.g/100,0),k=Math.round(sum('k'));
   const t=plan(),work=ex[key()]||[],burned=work.reduce((a,x)=>a+x.kcal,0),target=(t?t.kcal:goal)&&(t?t.kcal:goal)+burned;
-  $('day').textContent=date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  $('day').textContent=date.toLocaleDateString(LOC,{weekday:'short',day:'numeric',month:'short'});
   $('kcal').innerHTML=k+'<br><span class="mute">kcal eaten</span>';
   $('left').textContent=target?(k>target?(k-target)+' over your target of '+target:(target-k)+' left of '+target):'No target yet';
   $('ring').style.setProperty('--p',target?Math.min(100,k/target*100):0);
@@ -117,22 +179,29 @@ function render(){
     const v=Math.round(sum(f));
     return `<div>${n}<b>${v}${t?' / '+t[f]:''} g</b><i><u style="width:${t&&t[f]?Math.min(100,v/t[f]*100):0}%;background:${col}"></u></i></div>`;
   }).join('');
+  const en=[sum('p')*4,sum('c')*4,sum('f')*9],tot=en[0]+en[1]+en[2],pc=en.map(v=>tot?Math.round(v/tot*100):0);
+  $('split').textContent=tot?`Calories from protein ${pc[0]}%, carbs ${pc[1]}%, fat ${pc[2]}%`:'';
   $('burn').textContent=t?`Estimated burn: about ${t.day+burned} kcal (${t.day} daily life, ${burned} workouts)`:'';
   $('exlist').innerHTML=work.length?'<h2>Workouts</h2>'+work.map((x,n)=>`<div class="item"><span>${x.name}<br><span class="mute">${x.min} min, about ${x.kcal} kcal</span></span><button class="del" data-x="${n}">Remove</button></div>`).join(''):'';
   $('log').innerHTML=['Breakfast','Lunch','Dinner','Snacks'].map(m=>{
     const list=items.map((i,n)=>({...i,n})).filter(i=>i.meal===m);
-    return list.length?`<h2><span>${m}</span><span>${Math.round(list.reduce((a,i)=>a+i.k*i.g/100,0))} kcal</span></h2>`+list.map(i=>`<div class="item"><span>${esc(i.name)}<br><span class="mute">${i.g} g, ${Math.round(i.k*i.g/100)} kcal</span></span><button class="del" data-n="${i.n}">Remove</button></div>`).join(''):''
+    return list.length?`<h2><span>${m}</span><span>${Math.round(list.reduce((a,i)=>a+i.k*i.g/100,0))} kcal</span></h2>`+list.map(i=>`<div class="item"><span>${esc(i.name)}<br><span class="mute">${i.g} g, ${Math.round(i.k*i.g/100)} kcal</span><br><span class="mute">Protein ${Math.round(i.p*i.g/100)} g · Carbs ${Math.round(i.c*i.g/100)} g · Fat ${Math.round(i.f*i.g/100)} g</span></span><span><button class="del edit" data-e="${i.n}">Edit</button><br><button class="del" data-n="${i.n}">Remove</button></span></div>`).join(''):''
   }).join('')||'<p class="mute">Nothing logged yet. Scan or search to add food.</p>';
 }
-function open_(x={}){
+let editing=null;
+function open_(x={},n=null){
+  editing=n;
   $('form').reset();
-  $('fn').value=x.name||'';$('fg').value=x.g||100;
+  $('fn').value=x.name||'';$('fm').value=x.meal||$('meal').value;$('okbtn').textContent=n===null?'Add to log':'Save changes';$('fg').value=x.g||100;
   for(const f of ['k','p','c','f'])$('f'+f).value=x[f]??'';
   $('dlg').returnValue='';$('dlg').showModal();
 }
 $('dlg').onclose=()=>{
   if($('dlg').returnValue!=='ok')return;
-  (log[key()]??=[]).push({meal:$('meal').value,name:$('fn').value,g:+$('fg').value,k:+$('fk').value,p:+$('fp').value,c:+$('fc').value,f:+$('ff').value});
+  const item={meal:$('fm').value,name:$('fn').value,g:+$('fg').value,k:+$('fk').value,p:+$('fp').value,c:+$('fc').value,f:+$('ff').value};
+  if($('keep').checked){mine=[item,...mine.filter(x=>x.name!==item.name)];save('mine',mine)}
+  if(editing===null){(log[key()]??=[]).push(item);$('q').value='';$('msg').textContent=''}
+  else log[key()][editing]=item;
   save('log',log);$('results').innerHTML='';render();
 };
 const parse=p=>{const n=p.nutriments||{},r=v=>v==null?null:Math.round(v*10)/10;
@@ -159,31 +228,47 @@ async function lookup(q){
   }catch{$('msg').textContent='The food database did not answer. Wait a minute and try again.'}
 }
 async function stop(){
-  if(!scanner)return;
-  const s=scanner;scanner=null;
-  try{await s.stop();s.clear()}catch{}
-  $('scan').textContent='Scan barcode';
+  const sc=scanner;scanner=null;
+  if($('cam').open)$('cam').close();
+  if(sc)try{await sc.stop();sc.clear()}catch{}
 }
+$('camx').onclick=stop;
+$('cam').addEventListener('cancel',stop);
 $('scan').onclick=async()=>{
-  if(scanner)return stop();
-  const F=Html5QrcodeSupportedFormats;
-  scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]});
-  $('scan').textContent='Stop camera';
-  try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:140}},async code=>{if(!scanner)return;await stop();lookup(code)})}
-  catch{scanner=null;$('scan').textContent='Scan barcode';$('msg').textContent='Camera unavailable. Allow camera access, or type the EAN number below.'}
+  $('frame').className='';$('cam').showModal();
+  try{
+    const F=Html5QrcodeSupportedFormats;
+    const sc=scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]});
+    await sc.start({facingMode:'environment'},{fps:15,videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}},code=>{
+      if(scanner!==sc||$('frame').className)return;
+      $('frame').className='hit';
+      setTimeout(async()=>{if(scanner!==sc)return;await stop();lookup(code)},450);
+    });
+    if(scanner!==sc){await sc.stop();sc.clear()}
+  }catch{stop();$('msg').textContent='Camera unavailable. Allow camera access, or type the EAN number below.'}
+};
+$('shot').onclick=async()=>{await stop();$('photo').click()};
+$('photo').onchange=async()=>{
+  const file=$('photo').files[0];if(!file)return;
+  $('msg').textContent='Reading barcode…';
+  try{lookup(await new Html5Qrcode('still').scanFile(file,false))}
+  catch{$('msg').textContent='No barcode found. Try closer and sharper, or type the number.'}
+  $('photo').value='';
 };
 $('find').onclick=()=>lookup($('q').value.trim());
 $('q').onkeydown=e=>{if(e.key==='Enter')$('find').click()};
 $('manual').onclick=()=>open_();
 $('results').onclick=e=>{const b=e.target.closest('[data-n]');if(b)open_(found[b.dataset.n])};
-$('log').onclick=e=>{const n=e.target.dataset.n;if(n!==undefined){log[key()].splice(n,1);save('log',log);render()}};
+$('log').onclick=e=>{const{n,e:ed}=e.target.dataset;if(ed!==undefined)open_(log[key()][ed],+ed);if(n!==undefined){log[key()].splice(n,1);save('log',log);render()}};
 $('goal').onclick=()=>{
   if(me)for(const f of ['sex','age','h','w','act','aim'])$(f).value=me[f];
+  for(const f of ['ck','cp','cc','cf'])$(f).value=me?.[f]??'';
   $('me').returnValue='';$('me').showModal();
 };
 $('me').onclose=()=>{
   if($('me').returnValue!=='ok')return;
   me={sex:$('sex').value,age:+$('age').value,h:+$('h').value,w:+$('w').value,act:+$('act').value,aim:$('aim').value};
+  for(const f of ['ck','cp','cc','cf'])if($(f).value!=='')me[f]=+$(f).value;
   save('me',me);render();
 };
 $('work').onclick=()=>{
@@ -193,13 +278,151 @@ $('work').onclick=()=>{
 $('ex').onclose=()=>{
   if($('ex').returnValue!=='ok')return;
   const m=$('met'),min=+$('min').value;
-  (ex[key()]??=[]).push({name:m.selectedOptions[0].text,min,kcal:Math.round((m.value-1)*me.w*min/60)});
+  (ex[key()]??=[]).push({name:m.selectedOptions[0].dataset.en||m.selectedOptions[0].text,min,kcal:Math.round((m.value-1)*me.w*min/60)});
   save('ex',ex);render();
 };
 $('exlist').onclick=e=>{const n=e.target.dataset.x;if(n!==undefined){ex[key()].splice(n,1);save('ex',ex);render()}};
 $('prev').onclick=()=>{date.setDate(date.getDate()-1);render()};
 $('next').onclick=()=>{date.setDate(date.getDate()+1);render()};
+let mine=load('mine',[]);
+const FRUITS='Banan,93,1.1,21,0.3,120;Äpple (apple),52,0.3,12,0.2,150;Päron (pear),57,0.4,12,0.1,170;Apelsin (orange),47,0.9,9,0.1,180;Clementin,47,0.9,10,0.2,80;Vindruvor (grapes),69,0.7,16,0.2,100;Kiwi,61,1.1,11,0.5,75;Jordgubbar (strawberries),33,0.7,6,0.3,150;Blåbär (blueberries),50,0.7,9,0.3,100;Hallon (raspberries),52,1.2,5,0.7,100;Mango,60,0.8,13,0.4,200;Ananas (pineapple),50,0.5,11,0.1,150;Vattenmelon,30,0.6,7,0.2,300;Persika (peach),39,0.9,8,0.3,150;Plommon (plum),46,0.7,10,0.3,60'.split(';').map(r=>{const[name,k,p,c,f,g]=r.split(',');return{name,k:+k,p:+p,c:+c,f:+f,g:+g}});
+function show(list,own){
+  found=list;$('msg').textContent=list.length?'':'No saved foods yet. Tap “Add custom food” and tick “Save to My foods”.';
+  $('results').innerHTML=list.map((x,n)=>`<div class="row"><button class="item" data-n="${n}"><span>${esc(x.name)}</span><span class="mute">${x.k} kcal/100 g</span></button>${own?`<button class="del" style="flex:0" data-m="${n}">Delete</button>`:''}</div>`).join('');
+}
+$('fruit').onclick=()=>show(FRUITS);
+$('mine').onclick=()=>show(mine,true);
+$('results').addEventListener('click',e=>{const m=e.target.dataset.m;if(m!==undefined){mine.splice(m,1);save('mine',mine);show(mine,true)}});
+let view;
+function calendar(){
+  const y=view.getFullYear(),m=view.getMonth(),t=plan(),base=t?t.kcal:goal;
+  $('month').textContent=view.toLocaleDateString(LOC,{month:'long',year:'numeric'});
+  let h=['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span class="mute">${d}</span>`).join('')+'<span></span>'.repeat((view.getDay()+6)%7);
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+    const k=new Date(y,m,d).toLocaleDateString('sv-SE'),items=log[k]||[];
+    let col='var(--line)';
+    if(items.length&&base){
+      const eaten=items.reduce((a,i)=>a+i.k*i.g/100,0),target=base+(ex[k]||[]).reduce((a,x)=>a+x.kcal,0),off=Math.abs(eaten/target-1);
+      col=off<=.1?'#2f9e58':off<=.25?'#d9861c':'#c8424f';
+    }
+    h+=`<button data-d="${d}" style="background:${col};color:#fff;padding:8px 0;${k===key()?'border:2px solid #fff':''}">${d}</button>`;
+  }
+  $('grid').innerHTML=h;
+  if(!base)$('grid').insertAdjacentHTML('beforeend','<span class="mute" style="grid-column:1/-1">Set “My body and goal” to get colours.</span>');
+}
+$('day').onclick=()=>{view=new Date(date.getFullYear(),date.getMonth(),1);calendar();$('cal').showModal()};
+$('pm').onclick=()=>{view.setMonth(view.getMonth()-1);calendar()};
+$('nm').onclick=()=>{view.setMonth(view.getMonth()+1);calendar()};
+$('close').onclick=()=>$('cal').close();
+$('grid').onclick=e=>{const d=e.target.dataset.d;if(d){date=new Date(view.getFullYear(),view.getMonth(),+d);$('cal').close();render()}};
 render();
+const T=Object.fromEntries(`Hold the barcode inside the box=Håll streckkoden i rutan\nMy body and goal=Min kropp och mål
+Breakfast=Frukost
+Lunch=Lunch
+Dinner=Middag
+Snacks=Mellanmål
+Scan with camera=Skanna med kameran
+Stop camera=Stäng kameran
+Photograph barcode=Fota streckkoden
+Search=Sök
+Fruits=Frukt
+My foods=Mina livsmedel
+Add custom food=Lägg till eget
+Log workout=Logga träning
+Workouts=Träningspass
+Edit=Ändra
+Remove=Ta bort
+Delete=Radera
+Close=Stäng
+Cancel=Avbryt
+Save=Spara
+Add to log=Lägg till
+Save changes=Spara ändringar
+Add workout=Lägg till pass
+Save to My foods=Spara i Mina livsmedel
+Meal=Måltid
+Name=Namn
+Amount (g or ml)=Mängd (g eller ml)
+Nutrition per 100 g or ml=Näringsvärde per 100 g eller ml
+Calories (kcal)=Kalorier (kcal)
+Protein=Protein
+Carbs=Kolhydrater
+Fat=Fett
+Protein (g)=Protein (g)
+Carbs (g)=Kolhydrater (g)
+Fat (g)=Fett (g)
+Sex (used by the formula)=Kön (används i formeln)
+Male=Man
+Female=Kvinna
+Age=Ålder
+Height (cm)=Längd (cm)
+Weight (kg)=Vikt (kg)
+Daily life, not counting workouts=Vardag, utan träning
+Mostly sitting=Mest stillasittande
+Some walking=Går en del
+On my feet most of the day=På benen större delen av dagen
+Heavy physical work=Tungt fysiskt arbete
+Goal=Mål
+Stay at my weight=Behålla vikten
+Lose fat=Gå ner i fett
+Lose fat, keep muscle=Gå ner i fett, behåll muskler
+Build muscle and lose fat=Bygg muskler och gå ner i fett
+Gain muscle=Bygg muskler
+Your own targets (leave empty to calculate them automatically)=Egna mål (lämna tomt för automatisk beräkning)
+Activity=Aktivitet
+Minutes=Minuter
+Walking=Promenad
+Running=Löpning
+Cycling=Cykling
+Strength training=Styrketräning
+Swimming=Simning
+Football=Fotboll
+kcal eaten=kcal intagna
+No target yet=Inget mål än
+Mo=Må
+Tu=Ti
+We=On
+Th=To
+Fr=Fr
+Sa=Lö
+Su=Sö
+Green: within 10% of target. Orange: 10–25% off. Red: more than 25% off. Grey: nothing logged.=Grön: inom 10 % av målet. Orange: 10–25 % ifrån. Röd: mer än 25 % ifrån. Grå: inget loggat.
+Nothing logged yet. Scan or search to add food.=Inget loggat än. Skanna eller sök för att lägga till mat.
+Food data from Open Food Facts (ODbL). Check it against the package.=Matdata från Open Food Facts (ODbL). Kontrollera mot förpackningen.
+Searching…=Söker…
+Reading barcode…=Läser streckkoden…
+No matches. Try another word or add it manually.=Inga träffar. Prova ett annat ord eller lägg till själv.
+The food database did not answer. Wait a minute and try again.=Matdatabasen svarar inte. Vänta en minut och försök igen.
+No barcode found. Try closer and sharper, or type the number.=Ingen streckkod hittades. Ta en närmare och skarpare bild, eller skriv numret.
+Camera unavailable. Allow camera access, or type the EAN number below.=Kameran är inte tillgänglig. Tillåt kameran eller skriv EAN-numret nedan.
+No saved foods yet. Tap “Add custom food” and tick “Save to My foods”.=Inga sparade livsmedel än. Tryck ”Lägg till eget” och kryssa i ”Spara i Mina livsmedel”.
+Fill in “My body and goal” first, so your weight is known.=Fyll i ”Min kropp och mål” först, så att vikten är känd.
+Set “My body and goal” to get colours.=Fyll i ”Min kropp och mål” för att få färger.`.split('\n').map(l=>l.split('=')));
+const R=[[/(\d+) left of (\d+)/,'$1 kvar av $2'],[/(\d+) over your target of (\d+)/,'$1 över målet på $2'],[/^Calories from protein (\d+)%, carbs (\d+)%, fat (\d+)%/,'Kalorier från protein $1 %, kolhydrater $2 %, fett $3 %'],[/Estimated burn: about (\d+) kcal \((\d+) daily life, (\d+) workouts\)/,'Beräknad förbränning: cirka $1 kcal ($2 vardag, $3 träning)'],[/Carbs (\d+ g) · Fat/,'Kolhydrater $1 · Fett'],[/min, about/,'min, cirka'],[/Barcode (\d+) was not found.*/,'Streckkoden $1 hittades inte. Lägg till den själv.'],[/ \((apple|pear|orange|grapes|strawberries|blueberries|raspberries|pineapple|peach|plum)\)/,'']];
+function tr(node){
+  const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){
+    if(n.parentNode.closest('script,style'))continue;
+    const t=n.nodeValue.trim();if(!t)continue;
+    const out=T[t]??R.reduce((a,[r,x])=>a.replace(r,x),t);
+    if(out!==t)n.nodeValue=n.nodeValue.replace(t,()=>out);
+  }
+}
+$('lang').textContent=SV?'🇸🇪':'🇬🇧';
+$('lang').onclick=()=>$('langs').showModal();
+$('langs').onclick=e=>{
+  if(e.target===$('langs'))return $('langs').close();
+  const l=e.target.dataset.l;if(!l)return;
+  if((l==='sv')===SV)return $('langs').close();
+  try{localStorage.setItem('lang',l)}catch{}location.reload();
+};
+if(SV){
+  document.documentElement.lang='sv';
+  document.querySelectorAll('option').forEach(o=>{o.value=o.value;o.dataset.en=o.text});
+  $('q').placeholder='Sök mat eller EAN';
+  tr(document.body);
+  new MutationObserver(()=>tr(document.body)).observe(document.body,{childList:true,subtree:true});
+}
 </script>
 </body>
 </html>
